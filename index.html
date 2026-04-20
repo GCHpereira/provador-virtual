@@ -1,0 +1,97 @@
+ <!DOCTYPE html>
+  <html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>WebPreview – Camisa</title>
+    <style>
+      *{margin:0;padding:0;box-sizing:border-box}
+      body{font-family:Arial,sans-serif;background:#f0f2f5;display:flex;flex-direction:column;align-items:center;pa  dding:20px}
+      .container{background:#fff;padding:20px;border-radius:10px;box-shadow:0 0 10px
+  rgba(0,0,0,.1);max-width:600px;width:100%}
+      video,canvas{width:100%;border-radius:10px;margin-bottom:20px}
+      button{margin:10px;padding:15px
+  20px;font-size:16px;border:none;border-radius:5px;cursor:pointer;background:#4CAF50;color:#fff}
+      button:hover{background:#45a049}
+      input[type=range]{width:100%;margin:10px 0}
+      .controls{display:flex;flex-direction:column}
+    </style>
+  </head>
+  <body>
+    <div class="container">
+      <h2>📸 Aplicativo de Camisa</h2>
+      <div id="camera"></div>
+      <canvas id="canvas"></canvas>
+      <div class="controls">
+        <button id="captureBtn">Tirar foto</button>
+        <button id="applyBtn">Aplicar camisa</button>
+        <button id="downloadBtn">Baixar imagem</button>
+        <input type="range" id="scaleSlider" min="0.5" max="2" value="1">
+      </div>
+    </div>
+
+    <script>
+      const canvas=document.getElementById('canvas'), ctx=canvas.getContext('2d')
+      const shirtImg=new Image()
+      let shirtX=0, shirtY=0, shirtScale=1, isDragging=false, prevX=0, prevY=0
+
+      // Substitua o link abaixo pela URL da sua camisa PNG (fundo transparente)
+      shirtImg.src='https://raw.githubusercontent.com/GCHpereira/provedor-virtual/main/shirt.png'
+      shirtImg.onload=()=>applyShirt()
+
+      // Camera
+      const video=document.createElement('video')
+      video.autoplay=true
+      document.getElementById('camera').appendChild(video)
+      navigator.mediaDevices.getUserMedia({video:true})
+        .then(s=>video.srcObject=s)
+        .catch(e=>alert('Erro ao acessar a câmera: '+e))
+
+      // Tirar foto
+      document.getElementById('captureBtn').onclick=()=>{
+        canvas.width=video.videoWidth; canvas.height=video.videoHeight
+        ctx.drawImage(video,0,0,canvas.width,canvas.height)
+        applyShirt()
+        // flash rápido
+        ctx.fillStyle='rgba(255,0,0,0.3)'
+        ctx.fillRect(0,0,canvas.width,canvas.height)
+        setTimeout(()=>ctx.clearRect(0,0,canvas.width,canvas.height),200)
+      }
+
+      // Aplicar camisa
+      function applyShirt(){
+        ctx.clearRect(0,0,canvas.width,canvas.height)
+        ctx.drawImage(canvas,0,0) // foto
+        const w=shirtImg.width*shirtScale, h=shirtImg.height*shirtScale
+        ctx.drawImage(shirtImg,shirtX,shirtY,w,h)
+      }
+
+      // Escala
+      document.getElementById('scaleSlider').oninput=e=>{shirtScale=e.target.value;applyShirt()}
+
+      // Arrastar
+      canvas.ontouchstart=e=>{
+        const t=e.touches[0]; const r=canvas.getBoundingClientRect()
+        shirtX=t.clientX-r.left-(shirtImg.width*shirtScale/2)
+        shirtY=t.clientY-r.top-(shirtImg.height*shirtScale/2)
+        prevX=t.clientX; prevY=t.clientY; isDragging=true
+      }
+      canvas.ontouchmove=e=>{
+        if(!isDragging) return
+        const t=e.touches[0]; const r=canvas.getBoundingClientRect()
+        shirtX+=t.clientX-prevX; shirtY+=t.clientY-prevY
+        prevX=t.clientX; prevY=t.clientY
+        applyShirt()
+      }
+      canvas.ontouchend=()=>{isDragging=false}
+
+      // Download
+      document.getElementById('downloadBtn').onclick=()=>{
+        const a=document.createElement('a')
+        a.download='foto-com-camisa.png'
+        a.href=canvas.toDataURL()
+        a.click()
+      }
+    </script>
+  </body>
+  </html>
